@@ -1,0 +1,21 @@
+/**
+ * Curated realistic sample identifiers exercising valid CINs, historical codes,
+ * LLPINs, duplicates, and common structural errors.
+ */
+export const SAMPLE_IDENTIFIERS = [
+  "L17110MH1973PLC019786",
+  "u72200ka2021ptc145678",
+  "U74999DL2019OPC350123",
+  "L11101DL1993GOI054155",
+  "U85100TG2018NPL123456",
+  "U65999OR2012SGC015000",
+  "U72900MH2020FTC340111",
+  "U40101TN2016ULC000000",
+  "AAA-1234",
+  "aab-5678",
+  "L17110MH1973PLC019786",
+  "X17110ZZ2099XYZ01978A",
+  "L17110MH1973PLC01978",
+  "AAA1234",
+  "NOT-AN-ID-99",
+].join("\n")
