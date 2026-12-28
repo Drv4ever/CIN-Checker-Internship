@@ -136,7 +136,7 @@ flowchart TD
 - **Situation**: Compliance reviewers routinely paste messy lists of CINs and LLPINs and need fast, accurate diagnostics explaining *why* an entry is invalid.
 - **Task**: Build a responsive, minimalistic, offline-capable web validator adhering to clean architecture and SOLID principles.
 - **Action**: Decoupled pure TypeScript parsers and MCA code registries from React; avoided false-negative rejections on legacy state codes (`TG`/`OR`/`UR`/`CT`); prevented cascading slice errors on malformed lengths; built a shadcn/ui interface with summary KPIs, filter tabs, search, segment drawer, and RFC 4180 export; verified with Vitest + RTL.
-- **Result**: *(Populated in Phase 5 after tests and build verification.)*
+- **Result**: Delivered a clean, modular, zero-backend React + TypeScript + shadcn/ui application verified with **26 passing Vitest + React Testing Library tests** across 7 test files, strict `tsc -b --noEmit`, ESLint, a `1.39s` / `0.77s` Vite production build (`dist/assets/index-*.js` ~499 kB raw / ~153 kB gzip), and real-browser verification across both Light and Dark themes with `0` console errors and `0px` desktop horizontal overflow.
 
 ### Key Engineering Challenges Overcome
 - **Preventing noisy cascading errors**: Separating structural gate checks (length & alphanumeric charset) from 6-segment validation prevents off-by-one shifts from reporting 5 bogus errors for a single typo.
@@ -144,6 +144,8 @@ flowchart TD
 - **Reconciling shadcn Vite + Sonner**: Caught `sonner.tsx` importing `next-themes` in a Vite SPA and wired it directly to the generated Vite `ThemeProvider` for consistent dark-mode toasts.
 - **Shifted-hyphen LLPIN diagnostics**: Caught via unit test that `AA-12345` has length 8, so fixed-position slicing reported confusing messages (`Prefix 'AA-'`). Splitting around a single `-` before fixed-position checks pinpoints the misplaced hyphen and exact prefix/serial length mismatch.
 - **Avoiding false LLPIN classification on plain words**: Caught via `filterResults.test.ts` that 7–9 letter words like `UNKNOWN` matched a naive prefix heuristic; requiring at least one digit (`/\d/`) or a single hyphen keeps plain words cleanly in `UNKNOWN_FORMAT`.
+- **TypeScript project references (`tsc -b`)**: Root `tsconfig.json` uses project references with `"files": []`, so plain `tsc --noEmit` skipped app files and missed a relative import typo (`./types` → `../types` in `stateCodes.ts`). Switching the `typecheck` script to `tsc -b --noEmit` closed that gap permanently.
+- **shadcn `Sheet` + Radix `ScrollArea` clipping**: Visual browser inspection caught two subtle CSS bugs invisible in jsdom: `data-[side=right]:sm:max-w-sm` had higher specificity than `sm:max-w-lg`, keeping the breakdown Sheet at `384px`, and Radix `ScrollArea`'s internal `display: table` wrapper clipped wide alerts and tables. Fixed with `data-[side=right]:sm:max-w-xl` (`576px`), `[&_[data-slot=scroll-area-viewport]>div]:!block`, `whitespace-normal` on wrapped cells, and widening the main container from `max-w-6xl` to `max-w-7xl` so all 10 results-table columns fit with `0px` horizontal overflow at `1366x850`.
 
 ### Anticipated Technical Questions & Model Answers
 - **Q: Why not use a single regex to validate CINs?**
