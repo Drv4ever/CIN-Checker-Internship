@@ -34,4 +34,23 @@ describe("normalizeLines", () => {
     expect(result[0]?.normalizedValue).toBe("L17110 MH 1973 PLC 019786")
     expect(result[0]?.wasNormalized).toBe(false)
   })
+
+  it("trims non-breaking spaces, tabs, and BOM while preserving zero-width chars for diagnostics", () => {
+    const result = normalizeLines("\uFEFF\u00A0\taaa-1234\u00A0\n\u200BL17110MH1973PLC019786")
+
+    expect(result).toEqual([
+      {
+        lineNumber: 1,
+        rawValue: "\uFEFF\u00A0\taaa-1234\u00A0",
+        normalizedValue: "AAA-1234",
+        wasNormalized: true,
+      },
+      {
+        lineNumber: 2,
+        rawValue: "\u200BL17110MH1973PLC019786",
+        normalizedValue: "\u200BL17110MH1973PLC019786",
+        wasNormalized: false,
+      },
+    ])
+  })
 })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { ISSUE_CODES } from "../constants"
 import { COMPANY_TYPES } from "../data/companyTypes"
+import { STATE_CODES } from "../data/stateCodes"
 import { parseCin } from "../parsers/cinParser"
 
 const OPTS = { currentYear: 2026, minYear: 1850 }
@@ -139,5 +140,45 @@ describe("parseCin", () => {
       ISSUE_CODES.CIN_INVALID_CHARS,
     ])
     expect(withSpaces.issues[1]?.message).toContain("space")
+  })
+
+  it("accepts every state/UT code in STATE_CODES with matching severity", () => {
+    for (const [code, entry] of Object.entries(STATE_CODES)) {
+      const result = parseCin(`U72200${code}2021PTC123456`, OPTS)
+      expect(result.isValid, `Expected state code ${code} to be valid`).toBe(true)
+      expect(result.cinDetails?.stateName).toBe(entry.name)
+
+      const hasWarning = result.issues.some((i) => i.code === ISSUE_CODES.CIN_HISTORICAL_STATE)
+      expect(hasWarning).toBe(entry.status !== "current")
+    }
+  })
+
+  it("reports readable labels for invisible characters and tabs and rejects too-long CINs", () => {
+    const withZeroWidth = parseCin("\u200BL17110MH1973PLC019786", OPTS)
+    expect(withZeroWidth.isValid).toBe(false)
+    expect(withZeroWidth.issues.map((i) => i.code)).toEqual([
+      ISSUE_CODES.CIN_INVALID_LENGTH,
+      ISSUE_CODES.CIN_INVALID_CHARS,
+    ])
+    expect(withZeroWidth.issues[1]?.message).toContain("U+200B")
+
+    const withTab = parseCin("L17110\tH1973PLC019786", OPTS)
+    expect(withTab.isValid).toBe(false)
+    expect(withTab.issues[0]?.message).toContain("tab")
+
+    const tooLong = parseCin("L17110MH1973PLC01978699", OPTS)
+    expect(tooLong.isValid).toBe(false)
+    expect(tooLong.issues[0]?.message).toContain("2 too long")
+  })
+
+  it("flags year 0000, non-alpha state code, non-alpha class code, and honors custom minYear", () => {
+    const result = parseCin("L17110M10000P1C019786", { currentYear: 2026, minYear: 1956 })
+    expect(result.isValid).toBe(false)
+    expect(result.issues.map((i) => i.code)).toEqual([
+      ISSUE_CODES.CIN_INVALID_STATE_FORMAT,
+      ISSUE_CODES.CIN_YEAR_OUT_OF_RANGE,
+      ISSUE_CODES.CIN_INVALID_COMPANY_TYPE_FORMAT,
+    ])
+    expect(result.issues[1]?.message).toContain("earlier than 1956")
   })
 })

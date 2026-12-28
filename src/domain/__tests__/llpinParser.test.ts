@@ -61,4 +61,56 @@ describe("parseLlpin", () => {
       ISSUE_CODES.LLPIN_INVALID_SERIAL,
     ])
   })
+
+  it("handles en-dash, internal space, multiple hyphens, leading hyphen, and single-part errors", () => {
+    const enDash = parseLlpin("AAA\u20131234")
+    expect(enDash.isValid).toBe(false)
+    expect(enDash.issues.map((i) => i.code)).toEqual([
+      ISSUE_CODES.LLPIN_INVALID_CHARS,
+      ISSUE_CODES.LLPIN_INVALID_SEPARATOR,
+    ])
+
+    const withSpace = parseLlpin("AAB 1234")
+    expect(withSpace.isValid).toBe(false)
+    expect(withSpace.issues.map((i) => i.code)).toEqual([
+      ISSUE_CODES.LLPIN_INVALID_CHARS,
+      ISSUE_CODES.LLPIN_INVALID_SEPARATOR,
+    ])
+    expect(withSpace.issues[0]?.message).toContain("space")
+
+    const doubleHyphen = parseLlpin("AAA--1234")
+    expect(doubleHyphen.isValid).toBe(false)
+    expect(doubleHyphen.issues.map((i) => i.code)).toEqual([
+      ISSUE_CODES.LLPIN_INVALID_SEPARATOR,
+      ISSUE_CODES.LLPIN_INVALID_LENGTH,
+    ])
+    expect(doubleHyphen.issues[0]?.message).toContain("found 2")
+
+    const multiHyphenLen8 = parseLlpin("A-B-1234")
+    expect(multiHyphenLen8.isValid).toBe(false)
+    expect(multiHyphenLen8.issues.map((i) => i.code)).toEqual([
+      ISSUE_CODES.LLPIN_INVALID_SEPARATOR,
+    ])
+
+    const leadingHyphen = parseLlpin("-1234")
+    expect(leadingHyphen.isValid).toBe(false)
+    expect(leadingHyphen.issues.map((i) => i.code)).toEqual([
+      ISSUE_CODES.LLPIN_INVALID_LENGTH,
+      ISSUE_CODES.LLPIN_INVALID_PREFIX,
+    ])
+
+    const badPrefixOnly = parseLlpin("A1A-1234")
+    expect(badPrefixOnly.issues.map((i) => i.code)).toEqual([
+      ISSUE_CODES.LLPIN_INVALID_PREFIX,
+    ])
+
+    const badSerialOnly = parseLlpin("AAA-12A4")
+    expect(badSerialOnly.issues.map((i) => i.code)).toEqual([
+      ISSUE_CODES.LLPIN_INVALID_SERIAL,
+    ])
+
+    const zeroWidth = parseLlpin("\u200BAAA-1234")
+    expect(zeroWidth.isValid).toBe(false)
+    expect(zeroWidth.issues[0]?.message).toContain("U+200B")
+  })
 })

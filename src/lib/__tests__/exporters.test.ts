@@ -46,4 +46,28 @@ describe("exporters", () => {
     expect(summaryText).toContain("State: Maharashtra (MH)")
     expect(summaryText).toContain("Company Type: Public Limited Company (PLC)")
   })
+
+  it("distinguishes filtered JSON exports from full-batch summaries and formats LLP/unknown records", () => {
+    const batch = validateBatch("L17110MH1973PLC019786\nAAA-1234\nNOT-AN-ID-99", {
+      currentYear: 2026,
+    })
+    const filteredJson = JSON.parse(resultsToJson([batch.results[2]!], batch.summary)) as {
+      exportedCount: number
+      summary?: unknown
+      batchSummary?: { total: number; invalid: number }
+    }
+
+    expect(filteredJson.exportedCount).toBe(1)
+    expect(filteredJson.summary).toBeUndefined()
+    expect(filteredJson.batchSummary?.total).toBe(3)
+    expect(filteredJson.batchSummary?.invalid).toBe(1)
+
+    const llpSummary = formatResultSummary(batch.results[1]!)
+    expect(llpSummary).toContain("Prefix: AAA")
+    expect(llpSummary).toContain("Serial No.: 1234")
+
+    const unknownSummary = formatResultSummary(batch.results[2]!)
+    expect(unknownSummary).toContain("Entity Type: Unknown")
+    expect(unknownSummary).toContain("[ERROR]")
+  })
 })

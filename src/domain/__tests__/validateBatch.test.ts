@@ -82,4 +82,26 @@ describe("validateBatch", () => {
     expect(results[6]?.kind).toBe("UNKNOWN")
     expect(results[6]?.issues[0]?.code).toBe(ISSUE_CODES.UNKNOWN_FORMAT)
   })
+
+  it("keeps plain words UNKNOWN, tracks duplicate invalid IDs, and satisfies summary invariants on large batches", () => {
+    const plainWords = ["INVALID", "TESTING", "COMPANY", "L17110MH", "AAA1234", "aaa1234"]
+    const generated = Array.from({ length: 494 }, (_, index) => {
+      const serial = String(index + 1).padStart(6, "0")
+      return index % 2 === 0 ? `U72200MH2021PTC${serial}` : `AAA-${String(index + 1).padStart(4, "0")}`
+    })
+
+    const { results, summary } = validateBatch([...plainWords, ...generated].join("\n"), {
+      currentYear: 2026,
+    })
+
+    expect(summary.total).toBe(500)
+    expect(summary.valid + summary.invalid).toBe(summary.total)
+    expect(summary.companies + summary.llps + summary.unknown).toBe(summary.total)
+    expect(summary.unknown).toBe(4)
+    expect(results[4]?.isValid).toBe(false)
+    expect(results[5]?.isValid).toBe(false)
+    expect(results[5]?.duplicate.isDuplicate).toBe(true)
+    expect(results[5]?.duplicate.firstSeenLine).toBe(5)
+    expect(summary.duplicateLines).toBeGreaterThanOrEqual(1)
+  })
 })

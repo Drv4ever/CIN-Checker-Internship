@@ -120,4 +120,58 @@ describe("CIN & LLPIN Checker App integration", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true)
     expect(localStorage.getItem("theme")).toBe("dark")
   })
+
+  it("shows a helpful toast on empty check and keeps theme shortcut ignored inside inputs", async () => {
+    const user = userEvent.setup()
+    renderApp()
+
+    await user.click(screen.getByRole("button", { name: /Check identifiers/i }))
+    expect(
+      await screen.findByText(/Paste at least one CIN or LLPIN before checking\./i)
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Ready to validate your list/i)).toBeInTheDocument()
+
+    // Pressing 'd' while focused in textarea must NOT toggle dark mode
+    const textarea = screen.getByLabelText(/Paste CINs or LLPINs/i)
+    await user.click(textarea)
+    await user.keyboard("d")
+    expect(document.documentElement.classList.contains("light")).toBe(true)
+    expect(textarea).toHaveValue("d")
+
+    // Blurring textarea and pressing 'd' toggles dark mode
+    await user.tab()
+    await user.keyboard("d")
+    expect(document.documentElement.classList.contains("dark")).toBe(true)
+  })
+
+  it(
+    "renders updated search placeholder, updates Export count on filter, clears search, and handles UNKNOWN sheet",
+    async () => {
+      const user = userEvent.setup()
+      renderApp()
+
+      await user.click(screen.getByRole("button", { name: /Load sample/i }))
+      await user.click(screen.getByRole("button", { name: /Check identifiers/i }))
+
+      const search = screen.getByPlaceholderText("Search ID, state, type…")
+      expect(search).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: /Export \(15\)/i })).toBeInTheDocument()
+
+      await user.click(screen.getByRole("tab", { name: /Invalid/i }))
+      expect(screen.getByRole("button", { name: /Export \(4\)/i })).toBeInTheDocument()
+
+      // Clear search button restores the filtered tab rows
+      await user.type(search, "AAA1234")
+      expect(screen.getByRole("button", { name: /Export \(1\)/i })).toBeInTheDocument()
+      await user.click(screen.getByRole("button", { name: /Clear search/i }))
+      expect(screen.getByRole("button", { name: /Export \(4\)/i })).toBeInTheDocument()
+
+      // Inspect UNKNOWN row (no segment breakdown strip)
+      await user.click(screen.getByRole("button", { name: /Inspect NOT-AN-ID-99/i }))
+      const dialog = await screen.findByRole("dialog")
+      expect(within(dialog).queryByText(/Segment Breakdown/i)).not.toBeInTheDocument()
+      expect(within(dialog).getByText(/Unrecognized format/i)).toBeInTheDocument()
+    },
+    15000
+  )
 })

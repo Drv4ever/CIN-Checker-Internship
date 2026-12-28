@@ -35,5 +35,16 @@ describe("filterResults", () => {
 
     const combined = filterResults(sampleBatch.results, "company", "maharashtra")
     expect(combined).toHaveLength(2)
+
+    const byNic = filterResults(sampleBatch.results, "all", "  72200  ")
+    expect(byNic).toHaveLength(1)
+    expect(byNic[0]?.cinDetails?.stateCode).toBe("KA")
+
+    const byDuplicate = filterResults(sampleBatch.results, "all", "duplicate")
+    expect(byDuplicate).toHaveLength(1)
+    expect(byDuplicate[0]?.lineNumber).toBe(4)
+
+    const byInvalid = filterResults(sampleBatch.results, "all", "invalid")
+    expect(byInvalid).toHaveLength(2)
   })
 })
