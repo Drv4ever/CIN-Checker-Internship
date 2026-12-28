@@ -14,7 +14,7 @@ Built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, **shadcn
   - Supports current, historical, and alternate state/UT codes (`TG`/`TS`, `OR`/`OD`, `UR`/`UT`, `CT`/`CG`, `DD`, `DN`, `LA`, `PY`, `LD`, etc.) and extended company class codes (`PLC`, `PTC`, `OPC`, `GOI`, `SGC`, `NPL`, `FTC`, `FLC`, `ULL`, `ULT`, `ULC`, `GAP`, `GAT`, `PLN`, `PTN`).
   - Gate-checks length and alphanumeric characters before slicing segments to avoid noisy cascading errors.
 - **LLPIN validation** (e.g. `AAA-1234`):
-  - Enforces the mandatory hyphen, suggests fixes for missing hyphens (`AAA1234` → `AAA-1234`), and pinpoints shifted-hyphen prefix/serial mismatches.
+  - Enforces the mandatory hyphen, suggests fixes for missing hyphens (`AAA1234` → `AAA-1234`), detects multiple hyphens (`AAA--1234`), and pinpoints shifted-hyphen prefix/serial mismatches.
 - **Duplicate detection**: Tracks `firstSeenLine`, `occurrenceIndex`, and `allLines` across pasted lines while preserving each row's validity status.
 - **Interactive shadcn/ui workspace**:
   - Explicit **Check identifiers** action (`Ctrl/Cmd + Enter`), **Load sample**, and **Clear**.
