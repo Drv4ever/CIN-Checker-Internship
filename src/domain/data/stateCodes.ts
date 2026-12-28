@@ -1,4 +1,4 @@
-import type { StateCodeEntry } from "./types"
+import type { StateCodeEntry } from "../types"
 
 /**
  * MCA Registrar of Companies (ROC) jurisdiction codes used in CIN positions 7-8.
