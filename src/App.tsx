@@ -54,7 +54,7 @@ export function App() {
     <div className="flex min-h-svh flex-col bg-background text-foreground">
       <AppHeader />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
         <CheckerInputCard
           value={rawInput}
           hasChecked={hasChecked}
@@ -111,7 +111,7 @@ export function App() {
       </main>
 
       <footer className="border-t border-border/60 py-4 text-center text-xs text-muted-foreground">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
           Offline structural validation only — data stays in your browser and is not checked
           against live Ministry of Corporate Affairs (MCA) records.
         </div>

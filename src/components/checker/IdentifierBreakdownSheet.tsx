@@ -80,7 +80,10 @@ export function IdentifierBreakdownSheet({
         if (!open) onClose()
       }}
     >
-      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-lg">
+      <SheetContent
+        side="right"
+        className="flex w-full flex-col gap-0 p-0 data-[side=right]:sm:max-w-xl"
+      >
         {result && (
           <>
             <SheetHeader className="border-b px-5 py-4 pr-12">
@@ -121,19 +124,19 @@ export function IdentifierBreakdownSheet({
               </SheetDescription>
             </SheetHeader>
 
-            <ScrollArea className="flex-1 overflow-y-auto px-5 py-4">
-              <div className="space-y-5">
+            <ScrollArea className="min-h-0 min-w-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:!block">
+              <div className="space-y-5 px-5 py-4">
                 {result.segments.length > 0 && (
                   <section aria-label="Character-by-character breakdown" className="space-y-3">
                     <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                       Segment Breakdown
                     </h3>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {result.segments.map((segment) => (
                         <div
                           key={`${segment.position}-${segment.label}`}
                           className={cn(
-                            "flex flex-col rounded-md border px-2.5 py-1.5",
+                            "flex min-w-0 flex-col rounded-md border px-2.5 py-2",
                             segmentToneClass(segment.status)
                           )}
                         >
@@ -169,12 +172,12 @@ export function IdentifierBreakdownSheet({
                               <TableCell className="font-mono text-xs font-medium">
                                 {segment.value}
                               </TableCell>
-                              <TableCell className="text-xs font-medium">
+                              <TableCell className="whitespace-normal text-xs font-medium">
                                 {segment.label}
                               </TableCell>
                               <TableCell
                                 className={cn(
-                                  "text-xs",
+                                  "whitespace-normal text-xs leading-snug",
                                   segment.status === "error"
                                     ? "text-destructive"
                                     : "text-muted-foreground"
@@ -191,10 +194,10 @@ export function IdentifierBreakdownSheet({
                 )}
 
                 {result.duplicate.allLines.length > 1 && (
-                  <Alert>
+                  <Alert className="min-w-0">
                     <InfoIcon className="size-4" aria-hidden="true" />
-                    <AlertTitle>Repeated identifier</AlertTitle>
-                    <AlertDescription>
+                    <AlertTitle className="break-words">Repeated identifier</AlertTitle>
+                    <AlertDescription className="break-words">
                       This normalized value appears {result.duplicate.allLines.length} times on
                       lines {result.duplicate.allLines.join(", ")} (this row is occurrence #
                       {result.duplicate.occurrenceIndex}).
@@ -211,18 +214,17 @@ export function IdentifierBreakdownSheet({
                       <Alert
                         key={`${issue.code}-${index}`}
                         variant={issue.severity === "error" ? "destructive" : "default"}
-                        className={
-                          issue.severity === "warning"
-                            ? "border-warning/50 bg-warning/10"
-                            : undefined
-                        }
+                        className={cn(
+                          "min-w-0",
+                          issue.severity === "warning" && "border-warning/50 bg-warning/10"
+                        )}
                       >
                         {issue.severity === "error" ? (
                           <XCircleIcon className="size-4" aria-hidden="true" />
                         ) : (
                           <AlertTriangleIcon className="size-4 text-warning" aria-hidden="true" />
                         )}
-                        <AlertTitle className="flex flex-wrap items-center gap-2">
+                        <AlertTitle className="flex flex-wrap items-center gap-x-2 gap-y-1 break-words leading-snug">
                           <span>{issue.message}</span>
                           {issue.position && (
                             <Badge variant="outline" className="font-mono text-[10px]">
@@ -231,7 +233,9 @@ export function IdentifierBreakdownSheet({
                           )}
                         </AlertTitle>
                         {issue.hint && (
-                          <AlertDescription>{issue.hint}</AlertDescription>
+                          <AlertDescription className="break-words leading-snug">
+                            {issue.hint}
+                          </AlertDescription>
                         )}
                       </Alert>
                     ))}
@@ -239,7 +243,7 @@ export function IdentifierBreakdownSheet({
                 )}
 
                 {result.issues.length === 0 && (
-                  <Alert className="border-success/40 bg-success/10">
+                  <Alert className="min-w-0 border-success/40 bg-success/10">
                     <CheckCircle2Icon className="size-4 text-success" aria-hidden="true" />
                     <AlertTitle>Structure looks valid</AlertTitle>
                     <AlertDescription>

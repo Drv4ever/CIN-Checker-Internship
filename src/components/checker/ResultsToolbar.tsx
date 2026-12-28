@@ -121,7 +121,7 @@ export function ResultsToolbar({
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="relative w-full sm:w-64">
+        <div className="relative w-full sm:w-56">
           <SearchIcon
             className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -130,7 +130,7 @@ export function ResultsToolbar({
             type="search"
             value={searchQuery}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search ID, state, type, error…"
+            placeholder="Search ID, state, type…"
             aria-label="Search validation results"
             className="pr-8 pl-8"
           />
