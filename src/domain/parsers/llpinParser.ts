@@ -117,7 +117,82 @@ export function parseLlpin(normalizedValue: string): ParsedIdentifier {
     })
   }
 
-  if (normalizedValue.length === LLPIN_LENGTH) {
+  const hyphenParts = normalizedValue.split("-")
+  if (hyphenParts.length === 2) {
+    const [prefixPart, serialPart] = hyphenParts
+    if (normalizedValue.length !== LLPIN_LENGTH) {
+      issues.push({
+        code: ISSUE_CODES.LLPIN_INVALID_LENGTH,
+        field: "length",
+        value: String(normalizedValue.length),
+        message: `Expected ${LLPIN_LENGTH} characters for an LLPIN (including hyphen), got ${normalizedValue.length}.`,
+        hint: "A valid LLPIN follows the format AAA-1234 (3 letters, hyphen, 4 digits).",
+        severity: "error",
+      })
+    }
+
+    const isPrefixValid = ALPHA_3_RE.test(prefixPart)
+    const isSerialValid = DIGITS_4_RE.test(serialPart)
+
+    if (!isPrefixValid) {
+      issues.push({
+        code: ISSUE_CODES.LLPIN_INVALID_PREFIX,
+        field: "prefix",
+        value: prefixPart,
+        message: `Prefix '${prefixPart}' before the hyphen must be exactly 3 letters (A-Z).`,
+        hint: "Expected 3 letters before the hyphen, e.g. AAA-1234.",
+        severity: "error",
+      })
+    }
+
+    if (prefixPart.length !== 3 && normalizedValue.length === LLPIN_LENGTH) {
+      issues.push({
+        code: ISSUE_CODES.LLPIN_INVALID_SEPARATOR,
+        field: "separator",
+        position: "4",
+        value: "-",
+        message: `Hyphen must appear at position 4 (found at position ${prefixPart.length + 1}).`,
+        hint: "Use format AAA-1234 with 3 letters before the hyphen and 4 digits after.",
+        severity: "error",
+      })
+    }
+
+    if (!isSerialValid) {
+      issues.push({
+        code: ISSUE_CODES.LLPIN_INVALID_SERIAL,
+        field: "serial",
+        value: serialPart,
+        message: `Serial '${serialPart}' after the hyphen must be exactly 4 digits (0-9).`,
+        hint: "Expected 4 digits after the hyphen, e.g. AAA-1234.",
+        severity: "error",
+      })
+    }
+
+    segments.push(
+      {
+        label: "Alpha Prefix",
+        position: "1-3",
+        value: prefixPart || "∅",
+        decoded: isPrefixValid ? `LLP series '${prefixPart}'` : "Invalid (expected 3 letters)",
+        status: isPrefixValid ? "valid" : "error",
+      },
+      {
+        label: "Separator",
+        position: "4",
+        value: "-",
+        decoded:
+          prefixPart.length === 3 ? "Mandatory hyphen" : `Misplaced (pos ${prefixPart.length + 1})`,
+        status: prefixPart.length === 3 ? "valid" : "error",
+      },
+      {
+        label: "Serial Number",
+        position: "5-8",
+        value: serialPart || "∅",
+        decoded: isSerialValid ? `Sequential serial #${serialPart}` : "Invalid (expected 4 digits)",
+        status: isSerialValid ? "valid" : "error",
+      }
+    )
+  } else if (normalizedValue.length === LLPIN_LENGTH) {
     const prefix = normalizedValue.slice(0, 3)
     const separator = normalizedValue.slice(3, 4)
     const serial = normalizedValue.slice(4, 8)
@@ -211,29 +286,6 @@ export function parseLlpin(normalizedValue: string): ParsedIdentifier {
       hint: "A valid LLPIN follows the format AAA-1234 (3 letters, hyphen, 4 digits).",
       severity: "error",
     })
-
-    const parts = normalizedValue.split("-")
-    if (parts.length === 2) {
-      const [prefixPart, serialPart] = parts
-      if (!ALPHA_3_RE.test(prefixPart)) {
-        issues.push({
-          code: ISSUE_CODES.LLPIN_INVALID_PREFIX,
-          field: "prefix",
-          value: prefixPart,
-          message: `Prefix '${prefixPart}' before the hyphen must be exactly 3 letters.`,
-          severity: "error",
-        })
-      }
-      if (!DIGITS_4_RE.test(serialPart)) {
-        issues.push({
-          code: ISSUE_CODES.LLPIN_INVALID_SERIAL,
-          field: "serial",
-          value: serialPart,
-          message: `Serial '${serialPart}' after the hyphen must be exactly 4 digits.`,
-          severity: "error",
-        })
-      }
-    }
   }
 
   return {

@@ -142,6 +142,7 @@ flowchart TD
 - **Preventing noisy cascading errors**: Separating structural gate checks (length & alphanumeric charset) from 6-segment validation prevents off-by-one shifts from reporting 5 bogus errors for a single typo.
 - **Non-destructive line tracking**: Skipping blank lines while preserving original 1-based line numbers keeps error reports aligned with the user's spreadsheet row indices.
 - **Reconciling shadcn Vite + Sonner**: Caught `sonner.tsx` importing `next-themes` in a Vite SPA and wired it directly to the generated Vite `ThemeProvider` for consistent dark-mode toasts.
+- **Shifted-hyphen LLPIN diagnostics**: Caught via unit test that `AA-12345` has length 8, so fixed-position slicing reported confusing messages (`Prefix 'AA-'`). Splitting around a single `-` before fixed-position checks pinpoints the misplaced hyphen and exact prefix/serial length mismatch.
 
 ### Anticipated Technical Questions & Model Answers
 - **Q: Why not use a single regex to validate CINs?**
