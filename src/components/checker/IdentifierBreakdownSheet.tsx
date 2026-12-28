@@ -118,7 +118,7 @@ export function IdentifierBreakdownSheet({
                   <>
                     {" "}
                     · Normalized from{" "}
-                    <span className="font-mono">{result.rawValue}</span>
+                    <span className="font-mono whitespace-pre">{result.rawValue}</span>
                   </>
                 )}
               </SheetDescription>

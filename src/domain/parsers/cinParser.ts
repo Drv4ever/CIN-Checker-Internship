@@ -12,6 +12,7 @@ import {
 } from "../constants"
 import { COMPANY_TYPES } from "../data/companyTypes"
 import { STATE_CODES } from "../data/stateCodes"
+import { formatInvalidCharacters } from "./formatInvalidChars"
 import type {
   CinDetails,
   ParsedIdentifier,
@@ -19,11 +20,6 @@ import type {
   ValidationIssue,
   ValidationOptions,
 } from "../types"
-
-function formatInvalidCharacters(value: string): string {
-  const unique = Array.from(new Set(value.match(/[^A-Z0-9]/g) ?? []))
-  return unique.map((char) => (/\s/.test(char) ? "space" : `'${char}'`)).join(", ")
-}
 
 /**
  * Validates and decodes a 21-character Indian Corporate Identity Number (CIN).
@@ -56,11 +52,12 @@ export function parseCin(
     }
 
     if (hasInvalidChars) {
+      const invalidChars = formatInvalidCharacters(normalizedValue, /[^A-Z0-9]/g)
       issues.push({
         code: ISSUE_CODES.CIN_INVALID_CHARS,
         field: "format",
-        value: formatInvalidCharacters(normalizedValue),
-        message: `CIN contains invalid characters: ${formatInvalidCharacters(normalizedValue)}.`,
+        value: invalidChars,
+        message: `CIN contains invalid characters: ${invalidChars}.`,
         hint: "Use only letters (A-Z) and digits (0-9) with no internal spaces or hyphens.",
         severity: "error",
       })

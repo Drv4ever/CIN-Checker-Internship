@@ -7,11 +7,7 @@ import {
   LLPIN_STRICT_RE,
 } from "../constants"
 import type { ParsedIdentifier, SegmentInfo, ValidationIssue } from "../types"
-
-function formatInvalidLlpinChars(value: string): string {
-  const unique = Array.from(new Set(value.match(/[^A-Z0-9-]/g) ?? []))
-  return unique.map((char) => (/\s/.test(char) ? "space" : `'${char}'`)).join(", ")
-}
+import { formatInvalidCharacters } from "./formatInvalidChars"
 
 /**
  * Validates an Indian LLPIN matching AAA-1234 (3 letters, mandatory hyphen, 4 digits).
@@ -106,7 +102,7 @@ export function parseLlpin(normalizedValue: string): ParsedIdentifier {
   const hasInvalidChars = /[^A-Z0-9-]/.test(normalizedValue)
 
   if (hasInvalidChars) {
-    const invalid = formatInvalidLlpinChars(normalizedValue)
+    const invalid = formatInvalidCharacters(normalizedValue, /[^A-Z0-9-]/g)
     issues.push({
       code: ISSUE_CODES.LLPIN_INVALID_CHARS,
       field: "format",
@@ -118,6 +114,17 @@ export function parseLlpin(normalizedValue: string): ParsedIdentifier {
   }
 
   const hyphenParts = normalizedValue.split("-")
+  if (hyphenParts.length > 2) {
+    issues.push({
+      code: ISSUE_CODES.LLPIN_INVALID_SEPARATOR,
+      field: "separator",
+      value: String(hyphenParts.length - 1),
+      message: `Expected exactly one hyphen ('-'), found ${hyphenParts.length - 1}.`,
+      hint: "A valid LLPIN has a single hyphen at position 4 (e.g. AAA-1234).",
+      severity: "error",
+    })
+  }
+
   if (hyphenParts.length === 2) {
     const [prefixPart, serialPart] = hyphenParts
     if (normalizedValue.length !== LLPIN_LENGTH) {
@@ -192,7 +199,7 @@ export function parseLlpin(normalizedValue: string): ParsedIdentifier {
         status: isSerialValid ? "valid" : "error",
       }
     )
-  } else if (normalizedValue.length === LLPIN_LENGTH) {
+  } else if (hyphenParts.length === 1 && normalizedValue.length === LLPIN_LENGTH) {
     const prefix = normalizedValue.slice(0, 3)
     const separator = normalizedValue.slice(3, 4)
     const serial = normalizedValue.slice(4, 8)
@@ -278,14 +285,16 @@ export function parseLlpin(normalizedValue: string): ParsedIdentifier {
       })
     }
   } else {
-    issues.push({
-      code: ISSUE_CODES.LLPIN_INVALID_LENGTH,
-      field: "length",
-      value: String(normalizedValue.length),
-      message: `Expected ${LLPIN_LENGTH} characters for an LLPIN (including hyphen), got ${normalizedValue.length}.`,
-      hint: "A valid LLPIN follows the format AAA-1234 (3 letters, hyphen, 4 digits).",
-      severity: "error",
-    })
+    if (normalizedValue.length !== LLPIN_LENGTH) {
+      issues.push({
+        code: ISSUE_CODES.LLPIN_INVALID_LENGTH,
+        field: "length",
+        value: String(normalizedValue.length),
+        message: `Expected ${LLPIN_LENGTH} characters for an LLPIN (including hyphen), got ${normalizedValue.length}.`,
+        hint: "A valid LLPIN follows the format AAA-1234 (3 letters, hyphen, 4 digits).",
+        severity: "error",
+      })
+    }
   }
 
   return {

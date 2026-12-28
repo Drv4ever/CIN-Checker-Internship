@@ -78,12 +78,19 @@ export function resultsToCsv(results: ValidationResult[]): string {
  * Serializes batch results and summary metadata into formatted JSON.
  */
 export function resultsToJson(results: ValidationResult[], summary?: BatchSummary): string {
+  const isFiltered = summary !== undefined && results.length !== summary.total
+
   return JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
       disclaimer:
         "Offline structural/format validation only. Does not confirm live MCA registration status.",
-      ...(summary ? { summary } : {}),
+      exportedCount: results.length,
+      ...(summary
+        ? isFiltered
+          ? { batchSummary: summary }
+          : { summary }
+        : {}),
       results,
     },
     null,

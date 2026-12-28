@@ -129,7 +129,8 @@ export function ResultsTable({
                         </span>
                       </TooltipTrigger>
                       <TooltipContent>
-                        Raw input: <span className="font-mono">{result.rawValue}</span>
+                        Raw input:{" "}
+                        <span className="font-mono whitespace-pre">{result.rawValue}</span>
                       </TooltipContent>
                     </Tooltip>
                   )}
