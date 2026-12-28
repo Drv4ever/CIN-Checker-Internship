@@ -143,6 +143,7 @@ flowchart TD
 - **Non-destructive line tracking**: Skipping blank lines while preserving original 1-based line numbers keeps error reports aligned with the user's spreadsheet row indices.
 - **Reconciling shadcn Vite + Sonner**: Caught `sonner.tsx` importing `next-themes` in a Vite SPA and wired it directly to the generated Vite `ThemeProvider` for consistent dark-mode toasts.
 - **Shifted-hyphen LLPIN diagnostics**: Caught via unit test that `AA-12345` has length 8, so fixed-position slicing reported confusing messages (`Prefix 'AA-'`). Splitting around a single `-` before fixed-position checks pinpoints the misplaced hyphen and exact prefix/serial length mismatch.
+- **Avoiding false LLPIN classification on plain words**: Caught via `filterResults.test.ts` that 7–9 letter words like `UNKNOWN` matched a naive prefix heuristic; requiring at least one digit (`/\d/`) or a single hyphen keeps plain words cleanly in `UNKNOWN_FORMAT`.
 
 ### Anticipated Technical Questions & Model Answers
 - **Q: Why not use a single regex to validate CINs?**

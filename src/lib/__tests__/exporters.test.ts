@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest"
+import { validateBatch } from "@/domain"
+import { escapeCsvCell, formatResultSummary, resultsToCsv, resultsToJson } from "../exporters"
+
+describe("exporters", () => {
+  it("escapes commas, quotes, and newlines per RFC 4180", () => {
+    expect(escapeCsvCell("plain")).toBe("plain")
+    expect(escapeCsvCell('hello, "world"')).toBe('"hello, ""world"""')
+    expect(escapeCsvCell("line1\nline2")).toBe('"line1\nline2"')
+    expect(escapeCsvCell(null)).toBe("")
+  })
+
+  it("serializes mixed valid, invalid, and duplicate results to CSV with escaped issue strings", () => {
+    const { results } = validateBatch(
+      ["L17110MH1973PLC019786", "AAA-1234", "AAA1234", "L17110MH1973PLC019786"].join("\n"),
+      { currentYear: 2026 }
+    )
+    const csv = resultsToCsv(results)
+    const lines = csv.split("\r\n")
+
+    expect(lines).toHaveLength(5)
+    expect(lines[0]).toContain("Listing Status,State Code,State,Year of Incorporation")
+    expect(lines[1]).toContain("L17110MH1973PLC019786,CIN,Valid,Company,Listed,MH,Maharashtra,1973")
+    expect(lines[2]).toContain("AAA-1234,LLPIN,Valid,LLP,N/A,,N/A,N/A,,Limited Liability Partnership")
+    expect(lines[3]).toContain("LLPIN is missing the mandatory hyphen separator.")
+    expect(lines[4]).toContain(",Yes,1,")
+  })
+
+  it("serializes results and summary to valid JSON and formats readable summaries", () => {
+    const batch = validateBatch("L17110MH1973PLC019786\nAAA-1234", { currentYear: 2026 })
+    const parsed = JSON.parse(resultsToJson(batch.results, batch.summary)) as {
+      disclaimer: string
+      summary: { total: number; valid: number }
+      results: Array<{ normalizedValue: string }>
+    }
+
+    expect(parsed.disclaimer).toContain("Offline structural/format validation only")
+    expect(parsed.summary.total).toBe(2)
+    expect(parsed.summary.valid).toBe(2)
+    expect(parsed.results.map((r) => r.normalizedValue)).toEqual([
+      "L17110MH1973PLC019786",
+      "AAA-1234",
+    ])
+
+    const summaryText = formatResultSummary(batch.results[0]!)
+    expect(summaryText).toContain("State: Maharashtra (MH)")
+    expect(summaryText).toContain("Company Type: Public Limited Company (PLC)")
+  })
+})

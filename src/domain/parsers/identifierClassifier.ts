@@ -13,7 +13,12 @@ function isLlpinCandidate(value: string): boolean {
     return true
   }
 
-  return value.length >= 7 && value.length <= 9 && /^[A-Z]{3}/.test(value)
+  return (
+    value.length >= 7 &&
+    value.length <= 9 &&
+    /^[A-Z]{3}/.test(value) &&
+    /\d/.test(value)
+  )
 }
 
 function isCinCandidate(value: string): boolean {

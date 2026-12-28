@@ -27,18 +27,19 @@ describe("validateBatch", () => {
       "AAA1234",
       "L17110-MH-1973-PLC-019786",
       "NOT-AN-ID-99",
+      "UNKNOWN",
       "L17110MH1973PLC019786",
     ].join("\n")
 
     const { results, summary } = validateBatch(input, { currentYear: 2026 })
 
     expect(summary).toEqual({
-      total: 7,
+      total: 8,
       valid: 4,
-      invalid: 3,
+      invalid: 4,
       companies: 4,
       llps: 2,
-      unknown: 1,
+      unknown: 2,
       duplicateLines: 2,
       uniqueDuplicates: 1,
     })
@@ -49,7 +50,7 @@ describe("validateBatch", () => {
       isDuplicate: false,
       occurrenceIndex: 1,
       firstSeenLine: 1,
-      allLines: [1, 4, 8],
+      allLines: [1, 4, 9],
     })
 
     // Line 2 was blank, so aaa-1234 stays line 3
@@ -64,7 +65,7 @@ describe("validateBatch", () => {
       isDuplicate: true,
       occurrenceIndex: 2,
       firstSeenLine: 1,
-      allLines: [1, 4, 8],
+      allLines: [1, 4, 9],
     })
 
     // Missing hyphen LLPIN routed cleanly
@@ -75,8 +76,10 @@ describe("validateBatch", () => {
     expect(results[4]?.kind).toBe("CIN")
     expect(results[4]?.issues.map((i) => i.code)).toContain(ISSUE_CODES.CIN_INVALID_CHARS)
 
-    // Unrecognized token stays UNKNOWN
+    // Unrecognized tokens stay UNKNOWN (not misclassified as LLPIN)
     expect(results[5]?.kind).toBe("UNKNOWN")
     expect(results[5]?.issues[0]?.code).toBe(ISSUE_CODES.UNKNOWN_FORMAT)
+    expect(results[6]?.kind).toBe("UNKNOWN")
+    expect(results[6]?.issues[0]?.code).toBe(ISSUE_CODES.UNKNOWN_FORMAT)
   })
 })
