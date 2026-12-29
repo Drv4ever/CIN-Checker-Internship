@@ -70,4 +70,18 @@ describe("exporters", () => {
     expect(unknownSummary).toContain("Entity Type: Unknown")
     expect(unknownSummary).toContain("[ERROR]")
   })
+
+  it("neutralizes spreadsheet formula injection prefixes in CSV string cells", () => {
+    expect(escapeCsvCell("=SUM(A1:A2)")).toBe("'=SUM(A1:A2)")
+    expect(escapeCsvCell("+1+1")).toBe("'+1+1")
+    expect(escapeCsvCell("-1234")).toBe("'-1234")
+    expect(escapeCsvCell("@HYPERLINK(\"http://evil.example\")")).toBe(
+      `"'@HYPERLINK(""http://evil.example"")"`
+    )
+    expect(escapeCsvCell("\t=1")).toBe("'\t=1")
+    expect(escapeCsvCell("\r=1")).toBe(`"'\r=1"`)
+    // Numeric values remain plain numbers
+    expect(escapeCsvCell(1973)).toBe("1973")
+    expect(escapeCsvCell(1)).toBe("1")
+  })
 })

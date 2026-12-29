@@ -104,4 +104,44 @@ describe("validateBatch", () => {
     expect(results[5]?.duplicate.firstSeenLine).toBe(5)
     expect(summary.duplicateLines).toBeGreaterThanOrEqual(1)
   })
+
+  it("handles pathological, XSS, and prototype-like inputs safely without ReDoS", () => {
+    const start = performance.now()
+    const adversarial = [
+      "<script>alert(1)</script>",
+      "<img src=x onerror=alert(1)>",
+      "__proto__",
+      "constructor",
+      "toString",
+      `L${"A".repeat(10_000)}`,
+      "-".repeat(10_000),
+      " ".repeat(10_000),
+    ].join("\n")
+
+    const { results, summary } = validateBatch(adversarial, { currentYear: 2026 })
+    const elapsedMs = performance.now() - start
+
+    expect(elapsedMs).toBeLessThan(1000)
+    expect(summary.total).toBe(7)
+    expect(summary.valid).toBe(0)
+    expect(results.every((row) => !row.isValid)).toBe(true)
+  })
+
+  it("processes a 2,500-line batch accurately within performance budget", () => {
+    const lines = Array.from({ length: 2500 }, (_, i) =>
+      i % 2 === 0
+        ? `U72200KA2022PTC${String(i + 1).padStart(6, "0")}`
+        : `AAB-${String((i % 9999) + 1).padStart(4, "0")}`
+    ).join("\n")
+
+    const start = performance.now()
+    const { summary } = validateBatch(lines, { currentYear: 2026 })
+    const elapsedMs = performance.now() - start
+
+    expect(elapsedMs).toBeLessThan(1000)
+    expect(summary.total).toBe(2500)
+    expect(summary.valid).toBe(2500)
+    expect(summary.companies).toBe(1250)
+    expect(summary.llps).toBe(1250)
+  })
 })

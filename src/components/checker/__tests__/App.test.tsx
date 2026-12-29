@@ -1,10 +1,11 @@
-import { render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import App from "@/App"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { MAX_BATCH_LINES } from "@/domain"
 
 function renderApp() {
   return render(
@@ -174,4 +175,59 @@ describe("CIN & LLPIN Checker App integration", () => {
     },
     15000
   )
+
+  it("renders pasted XSS payloads safely as text and enforces MAX_BATCH_LINES", async () => {
+    const user = userEvent.setup()
+    renderApp()
+
+    const textarea = screen.getByLabelText(/Paste CINs or LLPINs/i)
+    await user.click(textarea)
+    await user.paste("<script>window.__xss=1</script>\n<img src=x onerror=window.__xss=2>")
+    await user.click(screen.getByRole("button", { name: /Check identifiers/i }))
+
+    expect(screen.getByText("<SCRIPT>WINDOW.__XSS=1</SCRIPT>")).toBeInTheDocument()
+    expect(document.querySelector("table script")).toBeNull()
+    expect(document.querySelector("table img")).toBeNull()
+
+    // Exceed MAX_BATCH_LINES safely
+    const oversized = Array.from({ length: MAX_BATCH_LINES + 1 }, () => "AAA-1234").join("\n")
+    fireEvent.change(textarea, { target: { value: oversized } })
+    await user.click(screen.getByRole("button", { name: /Check identifiers/i }))
+
+    expect(
+      await screen.findByText(/Too many lines/i)
+    ).toBeInTheDocument()
+  })
+
+  it("supports Export dropdown Copy CSV/JSON and Sheet Copy summary/JSON actions", async () => {
+    const user = userEvent.setup()
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined)
+    renderApp()
+
+    await user.click(screen.getByRole("button", { name: /Load sample/i }))
+    await user.click(screen.getByRole("button", { name: /Check identifiers/i }))
+
+    await user.click(screen.getByRole("button", { name: /Export \(15\)/i }))
+    await user.click(await screen.findByRole("menuitem", { name: /Copy CSV/i }))
+    expect(writeText).toHaveBeenCalledTimes(1)
+    expect(writeText.mock.calls[0]?.[0]).toContain("Listing Status,State Code,State")
+
+    await user.click(screen.getByRole("button", { name: /Export \(15\)/i }))
+    await user.click(await screen.findByRole("menuitem", { name: /Copy JSON/i }))
+    expect(writeText).toHaveBeenCalledTimes(2)
+    expect(JSON.parse(writeText.mock.calls[1]?.[0] as string).exportedCount).toBe(15)
+
+    // Sheet copy buttons
+    await user.click(screen.getByRole("button", { name: /^Inspect L17110MH1973PLC019786 on line 1$/i }))
+    const dialog = await screen.findByRole("dialog")
+    await user.click(within(dialog).getByRole("button", { name: /Copy summary/i }))
+    expect(writeText).toHaveBeenCalledTimes(3)
+    expect(writeText.mock.calls[2]?.[0]).toContain("State: Maharashtra (MH)")
+
+    await user.click(within(dialog).getByRole("button", { name: /Copy JSON/i }))
+    expect(writeText).toHaveBeenCalledTimes(4)
+    expect(JSON.parse(writeText.mock.calls[3]?.[0] as string).normalizedValue).toBe(
+      "L17110MH1973PLC019786"
+    )
+  }, 15000)
 })

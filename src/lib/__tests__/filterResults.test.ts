@@ -46,5 +46,14 @@ describe("filterResults", () => {
 
     const byInvalid = filterResults(sampleBatch.results, "all", "invalid")
     expect(byInvalid).toHaveLength(2)
+
+    // Exact 'valid' query must NOT match invalid rows
+    const byValid = filterResults(sampleBatch.results, "all", "valid")
+    expect(byValid).toHaveLength(4)
+    expect(byValid.every((row) => row.isValid)).toBe(true)
+
+    const byLineNumber = filterResults(sampleBatch.results, "all", "line 4")
+    expect(byLineNumber).toHaveLength(1)
+    expect(byLineNumber[0]?.lineNumber).toBe(4)
   })
 })
