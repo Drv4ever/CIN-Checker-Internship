@@ -26,13 +26,21 @@ function matchesTab(result: ValidationResult, tab: ResultFilterTab): boolean {
 }
 
 function matchesQuery(result: ValidationResult, query: string): boolean {
+  if (query === "valid") {
+    return result.isValid
+  }
+
+  if (query === "invalid") {
+    return !result.isValid
+  }
+
   const haystack = [
     String(result.lineNumber),
+    `line ${result.lineNumber}`,
     result.rawValue,
     result.normalizedValue,
     result.kind,
     result.entityType ?? "",
-    result.isValid ? "valid" : "invalid",
     result.duplicate.isDuplicate ? "duplicate" : "",
     result.cinDetails?.listingStatus ?? "",
     result.cinDetails?.stateCode ?? "",

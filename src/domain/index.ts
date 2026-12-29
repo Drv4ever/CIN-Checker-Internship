@@ -2,6 +2,7 @@ export {
   CIN_LENGTH,
   ISSUE_CODES,
   LLPIN_LENGTH,
+  MAX_BATCH_LINES,
   MIN_INCORPORATION_YEAR,
 } from "./constants"
 export { COMPANY_TYPES } from "./data/companyTypes"

@@ -161,7 +161,9 @@ export function parseCin(
       status: "error",
     })
   } else {
-    const stateEntry = STATE_CODES[stateCode]
+    const stateEntry = Object.hasOwn(STATE_CODES, stateCode)
+      ? STATE_CODES[stateCode]
+      : undefined
     if (!stateEntry) {
       issues.push({
         code: ISSUE_CODES.CIN_UNKNOWN_STATE,
@@ -277,7 +279,9 @@ export function parseCin(
       status: "error",
     })
   } else {
-    const classEntry = COMPANY_TYPES[companyTypeCode]
+    const classEntry = Object.hasOwn(COMPANY_TYPES, companyTypeCode)
+      ? COMPANY_TYPES[companyTypeCode]
+      : undefined
     if (!classEntry) {
       issues.push({
         code: ISSUE_CODES.CIN_UNKNOWN_COMPANY_TYPE,

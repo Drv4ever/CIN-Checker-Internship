@@ -1,6 +1,7 @@
 export const CIN_LENGTH = 21
 export const LLPIN_LENGTH = 8
 export const MIN_INCORPORATION_YEAR = 1850
+export const MAX_BATCH_LINES = 10_000
 
 export const LISTING_STATUS_MAP = {
   L: "Listed",

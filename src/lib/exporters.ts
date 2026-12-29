@@ -21,11 +21,22 @@ const CSV_HEADERS = [
   "Warnings",
 ] as const
 
+const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r]/
+
 /**
- * Escapes a single cell value according to RFC 4180 CSV rules.
+ * Escapes a single cell value according to RFC 4180 CSV rules and neutralizes
+ * spreadsheet formula injection (OWASP) on string values starting with =, +, -, @, tab, or CR.
  */
 export function escapeCsvCell(value: string | number | boolean | null | undefined): string {
-  const stringValue = value === null || value === undefined ? "" : String(value)
+  if (value === null || value === undefined) {
+    return ""
+  }
+
+  let stringValue = String(value)
+  if (typeof value === "string" && CSV_FORMULA_PREFIX_RE.test(stringValue)) {
+    stringValue = `'${stringValue}`
+  }
+
   if (/[",\r\n]/.test(stringValue)) {
     return `"${stringValue.replace(/"/g, '""')}"`
   }
@@ -150,5 +161,6 @@ export function downloadTextFile(filename: string, content: string, mimeType: st
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
-  URL.revokeObjectURL(url)
+  // Defer revocation so slower browsers finish reading the Blob before invalidation.
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

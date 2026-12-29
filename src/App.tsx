@@ -16,7 +16,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import { normalizeLines } from "@/domain"
+import { MAX_BATCH_LINES, normalizeLines } from "@/domain"
 import { useCinChecker } from "@/hooks/useCinChecker"
 
 export function App() {
@@ -38,8 +38,15 @@ export function App() {
   } = useCinChecker()
 
   const handleCheck = () => {
-    if (normalizeLines(rawInput).length === 0) {
+    const lineCount = normalizeLines(rawInput).length
+    if (lineCount === 0) {
       toast.info("Paste at least one CIN or LLPIN before checking.")
+      return
+    }
+    if (lineCount > MAX_BATCH_LINES) {
+      toast.error(
+        `Too many lines (${lineCount.toLocaleString()}). Please check at most ${MAX_BATCH_LINES.toLocaleString()} lines per batch.`
+      )
       return
     }
     check()
